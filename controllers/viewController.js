@@ -1,0 +1,74 @@
+const Tour = require('./../model/tourModel');
+const User = require('./../model/userModel');
+const catchAsync = require('./../utils/catchAsync');
+const AppError = require('./../utils/appError');
+
+exports.getOverview = catchAsync(async (req, res) => {
+  const tour = await Tour.find();
+
+  res.status(200).render('overview', {
+    title: 'All Tours',
+    tour,
+  });
+});
+
+exports.getTour = catchAsync(async (req, res, next) => {
+  const tour = await Tour.findOne({ slug: req.params.slug }).populate({
+    path: 'review',
+    fields: 'review rating user',
+  });
+  if (!tour) {
+    return next(new AppError('there is no tour with that name', 404));
+  }
+
+  res.status(200).render('tour', {
+    title: `${tour.name} Tour`,
+    tour,
+  });
+});
+
+exports.getSignupForm = (req, res) => {
+  res.status(200).render('signUp', {
+    title: 'Create an account',
+  });
+};
+
+exports.getLoginForm = (req, res) => {
+  res.status(200).render('login', {
+    title: 'Log into your account',
+  });
+};
+
+exports.getUsersEmailForm = (req, res) => {
+  res.status(200).render('EmailForm', {
+    title: 'input your email',
+  });
+};
+
+exports.getAccount = (req, res) => {
+  res.status(200).render('account', {
+    title: 'Your account',
+  });
+};
+
+// exports.updateUserData = catchAsync(async (req, res, next) => {
+//   console.log('updating user', req.body);
+// });
+exports.updateUserData = catchAsync(async (req, res, next) => {
+  const updatedUser = await User.findByIdAndUpdate(
+    req.user.id,
+    {
+      name: req.body.name,
+      email: req.body.email,
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  res.status(200).render('account', {
+    title: 'Your account',
+    user: updatedUser,
+  });
+});
